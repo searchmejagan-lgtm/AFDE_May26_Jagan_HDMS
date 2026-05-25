@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block auth_content %}
+<div style="min-height:100vh;background:linear-gradient(135deg,#0A1628 0%,#0D2048 50%,#0A1628 100%);
+  display:flex;align-items:center;justify-content:center;padding:20px;position:relative;overflow:hidden">
+  <div style="position:absolute;width:600px;height:600px;border-radius:50%;
+    background:radial-gradient(circle,rgba(0,86,210,.15),transparent 70%);top:-200px;right:-100px"></div>
+  <div style="width:100%;max-width:440px;position:relative;z-index:1">
+    <div style="text-align:center;margin-bottom:32px">
+      <div style="width:60px;height:60px;border-radius:16px;margin:0 auto 16px;
+        background:linear-gradient(135deg,#FF6B35,#0056D2);
+        display:flex;align-items:center;justify-content:center;font-size:28px">🎯</div>
+      <h1 style="color:#fff;font-family:var(--font-d);font-size:26px;font-weight:700;margin-bottom:4px">
+        Prodapt Helpdesk</h1>
+      <p style="color:rgba(255,255,255,.5);font-size:14px">Customer Support & Resolution Platform</p>
+    </div>
+
+    <div style="background:rgba(255,255,255,.05);backdrop-filter:blur(20px);border-radius:16px;
+      border:1px solid rgba(255,255,255,.1);padding:32px">
+      {% set err = request.query_params.get('error','') %}
+      {% if err %}
+      <div class="alert alert-error">{{ err }}</div>
+      {% endif %}
+
+      <!-- Tabs -->
+      <div style="display:flex;background:rgba(255,255,255,.05);border-radius:8px;padding:4px;margin-bottom:24px" id="authTabs">
+        <button onclick="showTab('login')" id="tab-login"
+          style="flex:1;padding:8px;border-radius:6px;border:none;
+            background:#0056D2;color:#fff;font-weight:600;font-size:13px;cursor:pointer">Sign In</button>
+        <button onclick="showTab('register')" id="tab-register"
+          style="flex:1;padding:8px;border-radius:6px;border:none;
+            background:transparent;color:rgba(255,255,255,.5);font-weight:600;font-size:13px;cursor:pointer">Register</button>
+      </div>
+
+      <!-- Login Form -->
+      <div id="loginForm">
+        <form method="post" action="/login">
+          <div class="form-group">
+            <label class="form-label" style="color:rgba(255,255,255,.7)">Email Address</label>
+            <input name="email" type="email" class="form-control" placeholder="you@example.com" required
+              style="background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.15);color:#fff">
+          </div>
+          <div class="form-group">
+            <label class="form-label" style="color:rgba(255,255,255,.7)">Password</label>
+            <input name="password" type="password" class="form-control" placeholder="••••••••" required
+              style="background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.15);color:#fff">
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:12px;font-size:15px">
+            Sign In →</button>
+        </form>
+        <div style="margin-top:24px">
+          <div style="text-align:center;color:rgba(255,255,255,.35);font-size:11px;font-weight:600;
+            letter-spacing:.08em;margin-bottom:12px">DEMO ACCOUNTS — click to fill</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            {% for d in [
+              ('Admin','admin@helpdesk.com','admin123','#FF6B35'),
+              ('Agent','agent@helpdesk.com','agent123','#0EA5E9'),
+              ('Supervisor','supervisor@helpdesk.com','super123','#8B5CF6'),
+              ('Customer','customer@helpdesk.com','cust123','#22C55E')
+            ] %}
+            <button onclick="fillLogin('{{d[1]}}','{{d[2]}}')"
+              style="padding:8px;border-radius:8px;border:1px solid {{d[3]}}44;
+                background:{{d[3]}}11;color:{{d[3]}};font-size:12px;font-weight:600;cursor:pointer">
+              {{ d[0] }}</button>
+            {% endfor %}
+          </div>
+          <p style="color:rgba(255,255,255,.3);font-size:11px;text-align:center;margin-top:8px">
+            Click role → then Sign In</p>
+        </div>
+      </div>
+
+      <!-- Register Form -->
+      <div id="registerForm" style="display:none">
+        <form method="post" action="/register">
+          <div class="form-group">
+            <label class="form-label" style="color:rgba(255,255,255,.7)">Full Name</label>
+            <input name="name" class="form-control" placeholder="Your full name" required
+              style="background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.15);color:#fff">
+          </div>
+          <div class="form-group">
+            <label class="form-label" style="color:rgba(255,255,255,.7)">Email Address</label>
+            <input name="email" type="email" class="form-control" placeholder="you@example.com" required
+              style="background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.15);color:#fff">
+          </div>
+          <div class="form-group">
+            <label class="form-label" style="color:rgba(255,255,255,.7)">Password</label>
+            <input name="password" type="password" class="form-control" placeholder="••••••••" required
+              style="background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.15);color:#fff">
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:12px;font-size:15px">
+            Create Account →</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function showTab(t){
+  document.getElementById('loginForm').style.display=t==='login'?'block':'none';
+  document.getElementById('registerForm').style.display=t==='register'?'block':'none';
+  document.getElementById('tab-login').style.background=t==='login'?'#0056D2':'transparent';
+  document.getElementById('tab-login').style.color=t==='login'?'#fff':'rgba(255,255,255,.5)';
+  document.getElementById('tab-register').style.background=t==='register'?'#0056D2':'transparent';
+  document.getElementById('tab-register').style.color=t==='register'?'#fff':'rgba(255,255,255,.5)';
+}
+function fillLogin(e,p){
+  document.querySelector('#loginForm input[name=email]').value=e;
+  document.querySelector('#loginForm input[name=password]').value=p;
+}
+</script>
+{% endblock %}

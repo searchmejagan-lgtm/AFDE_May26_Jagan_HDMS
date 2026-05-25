@@ -1,0 +1,332 @@
+{% extends "base.html" %}
+{% block title %}ETL Analytics{% endblock %}
+{% block breadcrumb %}ETL Analytics{% endblock %}
+{% set active_page = 'etl' %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-title">📊 ETL Analytics Dashboard</div>
+    <div class="page-sub">Phase 2 — Python Pandas ETL Pipeline
+      <span id="genAt" style="margin-left:12px;color:var(--text3)"></span></div>
+  </div>
+  <div class="flex gap-10">
+    {% if user.role=='admin' %}
+    <button onclick="runETL()" id="etlBtn" class="btn btn-primary">▶ Run ETL Pipeline</button>
+    {% endif %}
+    <button onclick="genSummary()" id="summaryBtn" class="btn btn-dark">◆ AI Summary</button>
+  </div>
+</div>
+
+<div id="etlBanner" style="display:none" class="alert alert-success mb-16"></div>
+<div id="errBanner" style="display:none" class="alert alert-error mb-16"></div>
+<div id="summaryPanel" style="display:none" class="ai-panel mb-24"></div>
+
+<!-- KPIs -->
+<div class="stats-grid" id="kpiRow">
+  <div class="stat-card" style="opacity:.4"><div class="stat-label">Loading...</div></div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  {% for t,l in [('overview','Overview'),('categories','Categories'),('departments','Departments'),
+    ('resolution','Resolution'),('sla','SLA'),('agents','Agents'),('trends','Trends'),('raw','Raw Tickets')] %}
+  <a class="tab {% if loop.first %}active{% endif %}" data-group="etl" id="tab-{{ t }}"
+    onclick="switchTab('{{ t }}','etl');event.preventDefault()" href="#">{{ l }}</a>
+  {% endfor %}
+</div>
+
+<div id="content-overview"  class="tab-content active"></div>
+<div id="content-categories"class="tab-content"></div>
+<div id="content-departments" class="tab-content"></div>
+<div id="content-resolution"class="tab-content"></div>
+<div id="content-sla"       class="tab-content"></div>
+<div id="content-agents"    class="tab-content"></div>
+<div id="content-trends"    class="tab-content"></div>
+<div id="content-raw"       class="tab-content"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let _data = null;
+const PRI_C = {Critical:'#9D174D',High:'#DC2626',Medium:'#C2410C',Low:'#15803D'};
+const STA_C = {Open:'#F59E0B',Assigned:'#3B82F6','In Progress':'#0EA5E9',Escalated:'#8B5CF6',Resolved:'#22C55E',Closed:'#94A3B8'};
+
+function hbar(label,val,max,color,suffix=''){
+  const pct=max?Math.round(val/max*100):0;
+  return `<div class="hbar">
+    <div class="hbar-row"><span class="hbar-label">${label}</span><span class="hbar-val">${val}${suffix}</span></div>
+    <div class="hbar-track"><div class="hbar-fill" style="width:${pct}%;background:${color}"></div></div>
+  </div>`;
+}
+
+async function loadData(){
+  try{
+    const r=await fetch('/api/etl/analytics');
+    if(r.status===404){
+      document.getElementById('errBanner').textContent='⚠ ETL data not found. '+
+        ({% if user.role=="admin" %}'Click "Run ETL Pipeline" to generate it.'{% else %}'Ask your admin to run the ETL pipeline.'{% endif %});
+      document.getElementById('errBanner').style.display='block';
+      document.getElementById('kpiRow').innerHTML='';
+      return;
+    }
+    _data=await r.json();
+    if(_data.generated_at)
+      document.getElementById('genAt').textContent='Last run: '+_data.generated_at.substring(0,16).replace('T',' ');
+    renderKPIs(); renderOverview(); renderCategories();
+    renderDepartments(); renderResolution(); renderSLA();
+    renderAgents(); renderTrends(); renderRaw();
+  }catch(e){
+    document.getElementById('errBanner').textContent='⚠ '+e.message;
+    document.getElementById('errBanner').style.display='block';
+  }
+}
+
+function renderKPIs(){
+  const o=_data.overview, s=_data.sla_summary, c=_data.csat_summary, e=_data.etl_summary||{};
+  document.getElementById('kpiRow').innerHTML=`
+    ${kpi('Total Tickets',o.total_tickets,'var(--primary)','🎫')}
+    ${kpi('Open',o.open,'#D97706','🔓','Awaiting assignment')}
+    ${kpi('In Progress',o.in_progress,'#0284C7','⚙️')}
+    ${kpi('Resolved',o.resolved,'var(--success)','✅')}
+    ${kpi('Escalated',o.escalated,'var(--escalated)','⚡')}
+    ${kpi('SLA Breach %',s.breach_rate_pct+'%','var(--danger)','⏰',s.breached+' breached')}
+    ${c.avg_score?kpi('Avg CSAT',c.avg_score+'★','var(--warning)','⭐',c.total_responses+' responses'):''}
+    ${e.duplicates_removed!=null?kpi('Deduped',e.duplicates_removed,'#64748B','🧹','Duplicates removed'):''}`;
+}
+function kpi(l,v,c,i,sub=''){
+  return `<div class="stat-card"><div class="stat-icon">${i}</div>
+    <div class="stat-label">${l}</div>
+    <div class="stat-value" style="color:${c}">${v}</div>
+    ${sub?`<div class="stat-sub">${sub}</div>`:''}
+  </div>`;
+}
+
+function renderOverview(){
+  const sd=_data.status_distribution, pd=_data.priority_distribution;
+  const maxS=Math.max(...sd.map(x=>x.count)), maxP=Math.max(...pd.map(x=>x.count));
+  let h=`<div class="grid-2"><div class="card"><div class="card-title">Status Distribution</div>`;
+  sd.forEach(s=>{ h+=hbar(s.status,s.count,maxS,STA_C[s.status]||'#94A3B8',` (${s.percentage}%)`); });
+  h+=`</div><div class="card"><div class="card-title">Priority Distribution</div>`;
+  pd.forEach(p=>{ h+=hbar(p.priority,p.count,maxP,PRI_C[p.priority]||'#94A3B8',` (${p.percentage}%)`); });
+  h+=`</div>`;
+  // CSAT bar chart
+  const cd=_data.csat_summary?.distribution||{};
+  if(Object.keys(cd).length){
+    const maxC=Math.max(...Object.values(cd));
+    h+=`<div class="card span-2"><div class="card-title">CSAT Distribution</div>
+      <div class="flex gap-12 align-end" style="height:100px">`;
+    const C=['','#EF4444','#F97316','#F59E0B','#84CC16','#22C55E'];
+    Object.entries(cd).forEach(([s,n])=>{
+      const bh=Math.max(8,Math.round(n/maxC*80));
+      h+=`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px">
+        <span style="font-size:11px;font-weight:700;color:var(--text2)">${n}</span>
+        <div style="width:100%;height:${bh}px;border-radius:4px 4px 0 0;background:${C[s]||'#94A3B8'}"></div>
+        <span style="font-size:12px">${'★'.repeat(parseInt(s))}</span>
+      </div>`;
+    });
+    h+=`</div></div>`;
+  }
+  h+=`</div>`;
+  document.getElementById('content-overview').innerHTML=h;
+}
+
+function renderCategories(){
+  const cd=_data.category_distribution;
+  const maxC=Math.max(...cd.map(x=>x.count));
+  const colors=['#3B82F6','#8B5CF6','#F59E0B','#EF4444','#22C55E','#0EA5E9','#F97316'];
+  let h=`<div class="card"><div class="card-title">Issue Category Distribution</div><div class="grid-2" style="gap:0 32px">`;
+  cd.forEach((c,i)=>{ h+=hbar(c.category,c.count,maxC,colors[i%colors.length],` (${c.percentage}%)`); });
+  h+=`</div></div>`;
+  document.getElementById('content-categories').innerHTML=h;
+}
+
+function renderDepartments(){
+  const dd=_data.department_distribution;
+  const colors=['#3B82F6','#8B5CF6','#F59E0B','#EF4444','#22C55E','#0EA5E9','#F97316','#EC4899'];
+  let h=`<div class="card"><div class="card-title">Department-wise Ticket Counts</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:8px">`;
+  dd.forEach((d,i)=>{
+    h+=`<div style="background:var(--bg);border-radius:10px;padding:16px;border-left:4px solid ${colors[i%colors.length]}">
+      <div style="font-size:22px;font-weight:800;color:${colors[i%colors.length]};font-family:var(--font-d)">${d.count}</div>
+      <div class="text-muted text-small" style="margin-top:4px">${d.department}</div>
+    </div>`;
+  });
+  h+=`</div></div>`;
+  document.getElementById('content-departments').innerHTML=h;
+}
+
+function renderResolution(){
+  const rd=_data.avg_resolution_by_category;
+  let h=`<div class="table-wrap"><table class="table"><thead><tr>
+    <th>Category</th><th>Avg Hours</th><th>Min Hours</th><th>Max Hours</th><th>Resolved Count</th>
+  </tr></thead><tbody>`;
+  rd.forEach((r,i)=>{
+    h+=`<tr style="background:${i%2?'var(--surface2)':'var(--surface)'}">
+      <td class="fw-700">${r.category}</td>
+      <td style="color:var(--primary);font-weight:700">${r.avg_hours}h</td>
+      <td style="color:var(--success)">${r.min_hours}h</td>
+      <td style="color:var(--danger)">${r.max_hours}h</td>
+      <td>${r.resolved_count}</td>
+    </tr>`;
+  });
+  h+=`</tbody></table></div>`;
+  document.getElementById('content-resolution').innerHTML=h;
+}
+
+function renderSLA(){
+  const s=_data.sla_summary, sp=_data.sla_by_priority;
+  let h=`<div class="grid-2">
+    <div class="card"><div class="card-title">SLA Overview</div>
+      <div class="grid-2" style="gap:12px">
+        ${[['Total',s.total,'var(--text)'],['Compliant',s.compliant,'var(--success)'],
+           ['Breached',s.breached,'var(--danger)'],['Breach %',s.breach_rate_pct+'%','var(--danger)']].map(([l,v,c])=>
+          `<div style="background:var(--bg);border-radius:8px;padding:14px;text-align:center">
+            <div style="font-size:24px;font-weight:800;color:${c};font-family:var(--font-d)">${v}</div>
+            <div class="text-muted text-small" style="margin-top:4px">${l}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+    <div class="card"><div class="card-title">SLA Breach by Priority</div>`;
+  sp.forEach(p=>{
+    h+=`<div class="hbar" style="margin-bottom:14px">
+      <div class="hbar-row">
+        <span class="hbar-label fw-700" style="color:${PRI_C[p.priority]||'#64748B'}">${p.priority}</span>
+        <span class="text-small text-muted">${p.breached}/${p.total} (${p.breach_rate_pct}%)</span>
+      </div>
+      <div class="hbar-track" style="height:8px">
+        <div class="hbar-fill" style="width:${p.breach_rate_pct}%;background:${PRI_C[p.priority]||'#64748B'}"></div>
+      </div>
+    </div>`;
+  });
+  h+=`</div></div>`;
+  document.getElementById('content-sla').innerHTML=h;
+}
+
+function renderAgents(){
+  const ap=_data.agent_performance.sort((a,b)=>b.resolution_rate_pct-a.resolution_rate_pct);
+  let h=`<div class="table-wrap"><table class="table"><thead><tr>
+    <th>Agent</th><th>Assigned</th><th>Resolved</th><th>Resolution Rate</th>
+  </tr></thead><tbody>`;
+  ap.forEach((a,i)=>{
+    const c=a.resolution_rate_pct>70?'var(--success)':a.resolution_rate_pct>40?'#F59E0B':'var(--danger)';
+    h+=`<tr style="background:${i%2?'var(--surface2)':'var(--surface)'}">
+      <td><div class="flex align-center gap-8">
+        <div style="width:28px;height:28px;border-radius:50%;
+          background:linear-gradient(135deg,#0056D2,#8B5CF6);
+          display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700">
+          ${a.assigned_agent?.charAt(0)||'?'}
+        </div><span class="fw-700">${a.assigned_agent}</span></div></td>
+      <td>${a.total_assigned}</td>
+      <td style="color:var(--success);font-weight:700">${a.resolved}</td>
+      <td><div class="flex align-center gap-8">
+        <div style="flex:1;height:6px;border-radius:3px;background:var(--bg);overflow:hidden">
+          <div style="height:100%;width:${a.resolution_rate_pct}%;background:${c};border-radius:3px"></div>
+        </div>
+        <span style="font-size:12px;font-weight:700;width:38px">${a.resolution_rate_pct}%</span>
+      </div></td>
+    </tr>`;
+  });
+  h+=`</tbody></table></div>`;
+  document.getElementById('content-agents').innerHTML=h;
+}
+
+function renderTrends(){
+  const mt=_data.monthly_trend;
+  const maxV=Math.max(...mt.map(m=>m.count));
+  let h=`<div class="card"><div class="card-title">Monthly Ticket Volume Trend</div>
+    <div class="flex align-end gap-4" style="height:160px;padding:0 8px">`;
+  mt.forEach(m=>{
+    const bh=Math.max(8,Math.round(m.count/maxV*140));
+    h+=`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px">
+      <span style="font-size:10px;color:var(--text3);font-weight:600">${m.count}</span>
+      <div title="${m.created_month}: ${m.count}" style="width:100%;height:${bh}px;
+        background:linear-gradient(to top,var(--primary),#60A5FA);
+        border-radius:4px 4px 0 0;transition:height .5s"></div>
+      <span style="font-size:9px;color:var(--text3);transform:rotate(-35deg);
+        transform-origin:top left;white-space:nowrap;margin-top:4px;margin-left:8px">
+        ${m.created_month?.slice(2)||''}
+      </span>
+    </div>`;
+  });
+  h+=`</div><div class="text-center text-muted text-small" style="margin-top:32px">
+    ${mt.length} months of data</div></div>`;
+  document.getElementById('content-trends').innerHTML=h;
+}
+
+let rawPage=1;
+async function renderRaw(page=1){
+  rawPage=page;
+  const r=await fetch(`/api/etl/tickets?page=${page}&limit=20`);
+  if(!r.ok){ document.getElementById('content-raw').innerHTML='<div class="alert alert-error">Admin access required for raw tickets.</div>'; return; }
+  const d=await r.json();
+  let h=`<div class="table-wrap">
+    <div class="flex justify-between align-center" style="padding:14px 20px;border-bottom:1px solid var(--border)">
+      <span class="fw-700 text-small">Cleaned Ticket Records</span>
+      <span class="text-muted text-small">Total: ${d.total}</span>
+    </div>
+    <div style="overflow-x:auto"><table class="table"><thead><tr>
+      <th>Ticket ID</th><th>Department</th><th>Category</th><th>Priority</th>
+      <th>Status</th><th>Agent</th><th>Created</th><th>SLA</th>
+    </tr></thead><tbody>`;
+  d.tickets.forEach((t,i)=>{
+    const pc=PRI_C[t.priority]||'#64748B';
+    h+=`<tr style="background:${i%2?'var(--surface2)':'var(--surface)'}">
+      <td class="fw-700" style="color:var(--primary);font-family:var(--font-d)">${t.ticket_id}</td>
+      <td class="text-muted">${t.department}</td>
+      <td>${t.category}</td>
+      <td><span style="font-size:11px;font-weight:700;color:${pc};background:${pc}18;
+        padding:2px 7px;border-radius:4px">${t.priority}</span></td>
+      <td class="text-muted">${t.status}</td>
+      <td class="text-muted">${t.assigned_agent||'—'}</td>
+      <td class="text-muted text-small">${(t.created_at||'').substring(0,10)}</td>
+      <td><span style="font-size:11px;font-weight:600;color:${t.sla_breached==='True'?'var(--danger)':'var(--success)'}">
+        ${t.sla_breached==='True'?'⚠ Breached':'✓ OK'}</span></td>
+    </tr>`;
+  });
+  h+=`</tbody></table></div>
+    <div class="flex align-center gap-8 justify-between" style="padding:12px 20px;border-top:1px solid var(--border)">
+      <button onclick="renderRaw(${page-1})" ${page<=1?'disabled':''} class="btn btn-outline btn-sm">← Prev</button>
+      <span class="text-muted text-small">Page ${page} of ${d.pages}</span>
+      <button onclick="renderRaw(${page+1})" ${page>=d.pages?'disabled':''} class="btn btn-outline btn-sm">Next →</button>
+    </div></div>`;
+  document.getElementById('content-raw').innerHTML=h;
+}
+
+async function runETL(){
+  const btn=document.getElementById('etlBtn');
+  btn.textContent='⟳ Running ETL...'; btn.disabled=true;
+  document.getElementById('etlBanner').style.display='none';
+  try{
+    const r=await fetch('/api/etl/run',{method:'POST'});
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.detail||'ETL failed');
+    const l=d.log||{};
+    document.getElementById('etlBanner').innerHTML=
+      `✅ ETL Complete — Raw: <b>${l.raw_count}</b> · Cleaned: <b>${l.cleaned_count}</b> · Duplicates removed: <b>${l.duplicates_removed}</b>`;
+    document.getElementById('etlBanner').style.display='block';
+    document.getElementById('errBanner').style.display='none';
+    await loadData();
+  }catch(e){
+    document.getElementById('errBanner').textContent='⚠ ETL failed: '+e.message;
+    document.getElementById('errBanner').style.display='block';
+  }finally{btn.textContent='▶ Run ETL Pipeline';btn.disabled=false;}
+}
+
+async function genSummary(){
+  const btn=document.getElementById('summaryBtn');
+  btn.textContent='◆ Generating...'; btn.disabled=true;
+  try{
+    const r=await fetch('/api/ai/etl-summary',{method:'POST'});
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.detail||'Failed');
+    document.getElementById('summaryPanel').innerHTML=
+      `<div class="ai-panel-title">◆ AI Executive Summary (GPT-4o)</div>
+       <p class="ai-text" style="white-space:pre-wrap;line-height:1.7">${d.summary}</p>`;
+    document.getElementById('summaryPanel').style.display='block';
+  }catch(e){alert('AI error: '+e.message);}
+  finally{btn.textContent='◆ AI Summary';btn.disabled=false;}
+}
+
+loadData();
+</script>
+{% endblock %}

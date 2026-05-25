@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Prodapt Helpdesk{% endblock %}
+{% block breadcrumb %}Dashboard{% endblock %}
+{% set active_page = 'dashboard' %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-title">Welcome back, {{ user.name.split(' ')[0] }} 👋</div>
+    <div class="page-sub">Here's what's happening with your support queue today.</div>
+  </div>
+  {% if user.role in ['admin','supervisor'] %}
+  <button onclick="loadInsights()" class="btn btn-dark" id="insightsBtn">◆ AI Insights</button>
+  {% endif %}
+</div>
+
+<div id="insightsPanel" style="display:none;margin-bottom:20px"></div>
+
+<div class="stats-grid">
+  <div class="stat-card"><div class="stat-icon">🎫</div>
+    <div class="stat-label">Total Tickets</div>
+    <div class="stat-value" style="color:var(--primary)">{{ total }}</div></div>
+  <div class="stat-card"><div class="stat-icon">🔓</div>
+    <div class="stat-label">Open</div>
+    <div class="stat-value" style="color:#D97706">{{ open }}</div>
+    <div class="stat-sub">Awaiting assignment</div></div>
+  <div class="stat-card"><div class="stat-icon">⚙️</div>
+    <div class="stat-label">In Progress</div>
+    <div class="stat-value" style="color:#0284C7">{{ in_progress }}</div></div>
+  <div class="stat-card"><div class="stat-icon">✅</div>
+    <div class="stat-label">Resolved</div>
+    <div class="stat-value" style="color:var(--success)">{{ resolved }}</div></div>
+  <div class="stat-card"><div class="stat-icon">⚡</div>
+    <div class="stat-label">Escalated</div>
+    <div class="stat-value" style="color:var(--escalated)">{{ escalated }}</div></div>
+  <div class="stat-card"><div class="stat-icon">⏰</div>
+    <div class="stat-label">SLA Breached</div>
+    <div class="stat-value" style="color:var(--danger)">{{ sla_breached }}</div></div>
+  {% if avg_rating %}
+  <div class="stat-card"><div class="stat-icon">⭐</div>
+    <div class="stat-label">Avg CSAT</div>
+    <div class="stat-value" style="color:var(--warning)">{{ avg_rating }}★</div></div>
+  {% endif %}
+</div>
+
+<div class="grid-2 mb-24">
+  <!-- By Status -->
+  <div class="card">
+    <div class="card-title">Tickets by Status</div>
+    {% set status_colors = {'Open':'#F59E0B','Assigned':'#3B82F6','In Progress':'#0EA5E9',
+      'Escalated':'#8B5CF6','Resolved':'#22C55E','Closed':'#94A3B8'} %}
+    {% for status, count in by_status.items() %}
+    {% set pct = ((count / total) * 100)|round|int if total else 0 %}
+    <div class="hbar">
+      <div class="hbar-row">
+        <span class="hbar-label">{{ status }}</span>
+        <span class="hbar-val">{{ count }}</span>
+      </div>
+      <div class="hbar-track">
+        <div class="hbar-fill" style="width:{{ pct }}%;background:{{ status_colors.get(status,'#94A3B8') }}"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- By Priority -->
+  <div class="card">
+    <div class="card-title">Tickets by Priority</div>
+    {% set pri_colors = {'Critical':'#9D174D','High':'#DC2626','Medium':'#C2410C','Low':'#15803D'} %}
+    {% for pri in ['Critical','High','Medium','Low'] %}
+    {% set count = by_priority.get(pri, 0) %}
+    {% set pct = ((count / total) * 100)|round|int if total else 0 %}
+    <div class="hbar">
+      <div class="hbar-row">
+        <span class="hbar-label">{{ pri }}</span>
+        <span class="hbar-val">{{ count }}</span>
+      </div>
+      <div class="hbar-track">
+        <div class="hbar-fill" style="width:{{ pct }}%;background:{{ pri_colors.get(pri,'#94A3B8') }}"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Recent Activity -->
+  <div class="card">
+    <div class="card-title">Recent Activity</div>
+    {% for h in recent_activity %}
+    <div class="flex gap-12 mb-16" style="{% if not loop.last %}padding-bottom:12px;border-bottom:1px solid var(--border){% endif %}">
+      <div class="timeline-dot" style="margin-top:3px"></div>
+      <div>
+        <div><span class="text-primary fw-700">{{ h.complaint_id }}</span> — {{ h.note }}</div>
+        <div class="text-small text-muted" style="margin-top:2px">{{ h.updated_by }} · {{ h.updated_at[:16].replace('T',' ') }}</div>
+      </div>
+    </div>
+    {% else %}
+    <p class="text-muted">No activity yet.</p>
+    {% endfor %}
+  </div>
+
+  <!-- Top Categories -->
+  <div class="card">
+    <div class="card-title">Top Issue Categories</div>
+    {% for cat, count in by_category.items() %}
+    <div class="flex justify-between align-center mb-16" style="{% if not loop.last %}padding-bottom:8px{% endif %}">
+      <span class="text-muted">{{ cat }}</span>
+      <span style="background:var(--primary-light);color:var(--primary);font-size:12px;
+        font-weight:600;padding:2px 10px;border-radius:10px">{{ count }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="card">
+  <div class="card-title">Quick Actions</div>
+  <div class="flex gap-12 flex-wrap">
+    {% if user.role == 'customer' %}
+    <a href="/tickets/new" class="btn btn-primary">+ New Ticket</a>
+    <a href="/tickets" class="btn btn-outline">View My Tickets</a>
+    {% else %}
+    <a href="/tickets" class="btn btn-primary">View All Tickets</a>
+    <a href="/etl" class="btn btn-dark">◈ ETL Analytics</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadInsights(){
+  const btn = document.getElementById('insightsBtn');
+  btn.textContent='◆ Loading...'; btn.disabled=true;
+  try{
+    const r = await fetch('/api/ai/insights');
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.detail||'Failed');
+    let html = '<div class="ai-panel mb-24"><div class="ai-panel-title">◆ AI Insights (GPT-4o)</div><div class="grid-2" style="gap:16px">';
+    html += '<div><div class="ai-muted mb-8" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em">Key Insights</div>';
+    (d.insights||[]).forEach(i=>{ html+=`<div class="flex gap-8 mb-8"><span style="color:#FF6B35">→</span><span class="ai-text">${i}</span></div>`; });
+    html += '</div><div><div class="ai-muted mb-8" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em">Recommendations</div>';
+    (d.recommendations||[]).forEach(r=>{ html+=`<div class="flex gap-8 mb-8"><span style="color:#22C55E">✓</span><span class="ai-text">${r}</span></div>`; });
+    html += '</div></div></div>';
+    document.getElementById('insightsPanel').innerHTML=html;
+    document.getElementById('insightsPanel').style.display='block';
+    btn.textContent='◆ Refresh Insights'; btn.disabled=false;
+  }catch(e){
+    btn.textContent='◆ AI Insights'; btn.disabled=false;
+    alert('AI error: '+e.message);
+  }
+}
+</script>
+{% endblock %}

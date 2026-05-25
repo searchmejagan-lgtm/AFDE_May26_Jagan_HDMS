@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% block title %}{{ complaint.id }} — Helpdesk{% endblock %}
+{% block breadcrumb %}{{ complaint.id }}{% endblock %}
+{% set active_page = 'tickets' %}
+
+{% macro sbadge(s) %}
+{% if s=='Open' %}<span class="badge badge-open"><span class="badge-dot"></span>Open</span>
+{% elif s=='Assigned' %}<span class="badge badge-assigned"><span class="badge-dot"></span>Assigned</span>
+{% elif s=='In Progress' %}<span class="badge badge-progress"><span class="badge-dot"></span>In Progress</span>
+{% elif s=='Escalated' %}<span class="badge badge-escalated"><span class="badge-dot"></span>Escalated</span>
+{% elif s=='Resolved' %}<span class="badge badge-resolved"><span class="badge-dot"></span>Resolved</span>
+{% elif s=='Closed' %}<span class="badge badge-closed"><span class="badge-dot"></span>Closed</span>
+{% else %}<span class="badge badge-pending"><span class="badge-dot"></span>{{ s }}</span>{% endif %}
+{% endmacro %}
+
+{% block content %}
+{% set ok = request.query_params.get('success','') %}
+{% if ok %}<div class="alert alert-success">✅ {{ ok }}</div>{% endif %}
+
+<a href="/tickets" class="btn btn-outline btn-sm" style="margin-bottom:16px">← Back to Tickets</a>
+
+<div class="grid-2" style="grid-template-columns:1fr 340px;align-items:start">
+  <!-- LEFT COLUMN -->
+  <div>
+    <!-- Header card -->
+    <div class="card mb-16">
+      <div class="flex align-center gap-12 mb-16" style="flex-wrap:wrap">
+        <h1 style="font-size:22px;font-weight:800;color:var(--primary);font-family:var(--font-d)">{{ complaint.id }}</h1>
+        {{ sbadge(complaint.status) }}
+        <span class="pri-{{ complaint.priority.lower() }}">{{ complaint.priority }}</span>
+        {% if complaint.sla_breached %}<span style="background:#FEF2F2;color:var(--danger);font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;border:1px solid #FECACA">⏰ SLA BREACHED</span>{% endif %}
+      </div>
+      <p style="font-size:15px;line-height:1.6;margin-bottom:16px">{{ complaint.description }}</p>
+      <div class="grid-3" style="background:var(--bg);border-radius:8px;padding:16px;gap:12px">
+        {% for label,val in [('Customer',complaint.customer_name),('Category',complaint.category_name),
+          ('Assigned To',complaint.assigned_name or 'Unassigned'),
+          ('Created',complaint.created_at[:16].replace('T',' ')),
+          ('Updated',complaint.updated_at[:16].replace('T',' ')),
+          ('SLA Deadline',complaint.sla_deadline[:16].replace('T',' '))] %}
+        <div>
+          <div style="font-size:11px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">{{ label }}</div>
+          <div style="font-size:13px;font-weight:600;{% if label=='SLA Deadline' and complaint.sla_breached %}color:var(--danger){% endif %}">{{ val }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% if complaint.resolution %}
+      <div style="margin-top:16px;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:8px;padding:16px">
+        <div style="font-size:11px;font-weight:700;color:var(--success);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">✅ Resolution</div>
+        <p style="font-size:14px">{{ complaint.resolution }}</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Timeline -->
+    <div class="card mb-16">
+      <div class="card-title">📋 Activity Timeline</div>
+      {% for h in history %}
+      <div class="timeline-item">
+        <div>
+          <div class="timeline-dot"></div>
+          {% if not loop.last %}<div style="width:2px;background:var(--border);height:calc(100% - 10px);margin:0 4px;min-height:20px"></div>{% endif %}
+        </div>
+        <div style="flex:1;padding-bottom:12px;{% if not loop.last %}border-bottom:1px solid var(--border){% endif %}">
+          <div style="font-size:13px;font-weight:500">{{ h.note }}</div>
+          {% if h.old_status and h.new_status and h.old_status!=h.new_status %}
+          <div class="flex align-center gap-8 mt-8">
+            {{ sbadge(h.old_status) }}<span class="text-muted text-small">→</span>{{ sbadge(h.new_status) }}
+          </div>{% endif %}
+          <div class="text-small text-muted mt-8">{{ h.updated_by }} · {{ h.updated_at[:16].replace('T',' ') }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- CSAT Feedback -->
+    {% if user.role=='customer' and complaint.status=='Resolved' and not feedback %}
+    <div class="card mb-16">
+      <div class="card-title">⭐ Rate Your Experience</div>
+      <form method="post" action="/tickets/{{ complaint.id }}/feedback">
+        <div class="flex gap-8 mb-16" id="stars">
+          {% for i in range(1,6) %}
+          <button type="button" onclick="setStar({{ i }})" data-star="{{ i }}"
+            style="width:42px;height:42px;border-radius:8px;border:none;font-size:20px;cursor:pointer;background:var(--bg)">★</button>
+          {% endfor %}
+        </div>
+        <input type="hidden" name="rating" id="ratingInput" value="5">
+        <textarea name="comments" class="form-control mb-16" rows="3" placeholder="Tell us about your experience..."></textarea>
+        <button type="submit" class="btn btn-success">Submit Feedback</button>
+      </form>
+    </div>
+    {% elif feedback %}
+    <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:12px;padding:16px;margin-bottom:16px">
+      <div style="font-size:13px;font-weight:700;margin-bottom:6px">⭐ Customer Feedback: {{ '★' * feedback.rating }}</div>
+      {% if feedback.comments %}<p class="text-muted text-small">{{ feedback.comments }}</p>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div>
+    <!-- Update Form (agents/admin/supervisor) -->
+    {% if user.role in ['agent','supervisor','admin'] %}
+    <div class="card mb-16">
+      <div class="card-title">Update Ticket</div>
+      <form method="post" action="/tickets/{{ complaint.id }}/update">
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select name="status" class="form-control">
+            {% for s in statuses %}
+            <option {% if complaint.status==s %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Assign To</label>
+          <select name="assigned_to" class="form-control">
+            <option value="">Unassigned</option>
+            {% for a in agents %}
+            <option value="{{ a.id }}" {% if complaint.assigned_to==a.id %}selected{% endif %}>{{ a.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Update Note *</label>
+          <textarea name="note" class="form-control" rows="3" placeholder="Add a note..." required></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Resolution Message</label>
+          <textarea name="resolution" id="resolutionField" class="form-control" rows="3"
+            placeholder="Message for customer...">{{ complaint.resolution or '' }}</textarea>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">→ Update Ticket</button>
+      </form>
+    </div>
+
+    <!-- AI Resolution -->
+    <div class="ai-panel mb-16">
+      <div class="flex justify-between align-center mb-12">
+        <div class="ai-panel-title" style="margin-bottom:0">◆ AI Resolution Assistant</div>
+        <button onclick="loadAI()" id="aiBtn"
+          style="padding:5px 12px;border-radius:6px;border:none;background:#FF6B35;
+            color:#fff;font-size:11px;font-weight:700;cursor:pointer">Analyze</button>
+      </div>
+      <div id="aiBox"><p class="ai-muted">Click Analyze for GPT-4o resolution suggestions.</p></div>
+    </div>
+    {% endif %}
+
+    <!-- AI Chat -->
+    <div class="card">
+      <div class="card-title">💬 AI Support Chat</div>
+      <div class="chat-box" id="chatBox">
+        <div class="chat-msg chat-bot">Hi! Ask me anything about this ticket.</div>
+      </div>
+      <div class="flex gap-8 mt-16">
+        <input id="chatInput" class="form-control" placeholder="Ask AI assistant..."
+          onkeydown="if(event.key==='Enter')sendChat()">
+        <button onclick="sendChat()" class="btn btn-primary btn-sm" style="flex-shrink:0">→</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let chatHistory=[];
+
+function setStar(n){
+  document.querySelectorAll('#stars button').forEach((b,i)=>{
+    b.style.background=i<n?'#FBBF24':'var(--bg)';
+  });
+  document.getElementById('ratingInput').value=n;
+}
+setStar(5);
+
+async function loadAI(){
+  const btn=document.getElementById('aiBtn');
+  btn.textContent='⟳'; btn.disabled=true;
+  try{
+    const r=await fetch('/api/ai/suggest/{{ complaint.id }}',{method:'POST'});
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.detail||'Failed');
+    const s=d.suggestion||{};
+    document.getElementById('aiBox').innerHTML=`
+      <div class="ai-muted" style="font-size:10px;text-transform:uppercase;font-weight:700;letter-spacing:.08em;margin-bottom:4px">Root Cause</div>
+      <p class="ai-text mb-16">${s.rootCause||''}</p>
+      <div class="ai-muted" style="font-size:10px;text-transform:uppercase;font-weight:700;letter-spacing:.08em;margin-bottom:4px">Steps</div>
+      ${(s.steps||[]).map((st,i)=>`<div class="flex gap-8 mb-8"><span style="color:#FF6B35">${i+1}.</span><span class="ai-text">${st}</span></div>`).join('')}
+      <button onclick="applyResolution()" style="width:100%;margin-top:12px;padding:7px;border-radius:6px;
+        border:none;background:rgba(255,255,255,.1);color:#fff;font-size:12px;font-weight:600;cursor:pointer">
+        Apply to Resolution Field</button>`;
+    window._aiMsg=s.customerMessage||'';
+  }catch(e){document.getElementById('aiBox').innerHTML=`<p class="ai-text" style="color:#FCA5A5">⚠ ${e.message}</p>`;}
+  finally{btn.textContent='Analyze';btn.disabled=false;}
+}
+
+function applyResolution(){
+  if(window._aiMsg) document.getElementById('resolutionField').value=window._aiMsg;
+}
+
+async function sendChat(){
+  const inp=document.getElementById('chatInput');
+  const msg=inp.value.trim(); if(!msg) return;
+  inp.value='';
+  const box=document.getElementById('chatBox');
+  chatHistory.push({role:'user',content:msg});
+  box.innerHTML+=`<div class="chat-msg chat-user">${msg}</div>`;
+  box.scrollTop=box.scrollHeight;
+  const typing=document.createElement('div');
+  typing.className='chat-msg chat-bot'; typing.textContent='⟳ Thinking...';
+  box.appendChild(typing); box.scrollTop=box.scrollHeight;
+  try{
+    const r=await fetch('/api/ai/chat',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({messages:chatHistory,complaint_id:'{{ complaint.id }}'})
+    });
+    const d=await r.json();
+    chatHistory.push({role:'assistant',content:d.reply});
+    typing.textContent=d.reply;
+  }catch(e){typing.textContent='⚠ AI unavailable.';}
+  box.scrollTop=box.scrollHeight;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+{% block breadcrumb %}User Management{% endblock %}
+{% set active_page = 'users' %}
+{% block content %}
+{% set ok = request.query_params.get('success','') %}
+{% if ok %}<div class="alert alert-success">✅ {{ ok }}</div>{% endif %}
+
+<div class="page-header">
+  <div><div class="page-title">👤 User Management</div>
+    <div class="page-sub">{{ users|length }} users registered</div></div>
+  <button onclick="document.getElementById('createForm').style.display=document.getElementById('createForm').style.display==='none'?'block':'none'"
+    class="btn btn-primary">+ Add User</button>
+</div>
+
+<div id="createForm" style="display:none" class="card mb-24">
+  <div class="card-title">Create New User</div>
+  <form method="post" action="/users/create">
+    <div class="grid-2">
+      <div class="form-group"><label class="form-label">Full Name</label>
+        <input name="name" class="form-control" required placeholder="Full name"></div>
+      <div class="form-group"><label class="form-label">Email</label>
+        <input name="email" type="email" class="form-control" required placeholder="email@example.com"></div>
+      <div class="form-group"><label class="form-label">Password</label>
+        <input name="password" type="password" class="form-control" required></div>
+      <div class="form-group"><label class="form-label">Role</label>
+        <select name="role" class="form-control">
+          {% for r in ['admin','supervisor','agent','customer'] %}
+          <option value="{{ r }}">{{ r.title() }}</option>{% endfor %}
+        </select></div>
+    </div>
+    <button type="submit" class="btn btn-primary">Create User</button>
+  </form>
+</div>
+
+<div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>
+      {% set rc = {'admin':'#FF6B35','supervisor':'#8B5CF6','agent':'#0EA5E9','customer':'#22C55E'} %}
+      {% for u in users %}
+      <tr>
+        <td><div class="flex align-center gap-10">
+          <div style="width:32px;height:32px;border-radius:50%;
+            background:linear-gradient(135deg,{{ rc.get(u.role,'#94A3B8') }},#0056D2);
+            display:flex;align-items:center;justify-content:center;
+            color:#fff;font-size:13px;font-weight:700;flex-shrink:0">{{ u.name[0].upper() }}</div>
+          <span class="fw-700">{{ u.name }}</span></div></td>
+        <td class="text-muted">{{ u.email }}</td>
+        <td><span style="font-size:12px;font-weight:600;color:{{ rc.get(u.role,'#94A3B8') }};
+          background:{{ rc.get(u.role,'#94A3B8') }}22;padding:3px 10px;border-radius:20px;
+          text-transform:capitalize">{{ u.role }}</span></td>
+        <td><span style="font-size:12px;font-weight:600;
+          color:{{ 'var(--success)' if u.active else 'var(--danger)' }};
+          background:{{ '#DCFCE7' if u.active else '#FEE2E2' }};
+          padding:3px 10px;border-radius:20px">{{ 'Active' if u.active else 'Inactive' }}</span></td>
+        <td>
+          <form method="post" action="/users/{{ u.id }}/toggle" style="display:inline">
+            <button type="submit" class="btn btn-sm"
+              style="border:1px solid {{ 'var(--danger)' if u.active else 'var(--success)' }};
+                color:{{ 'var(--danger)' if u.active else 'var(--success)' }};
+                background:transparent">
+              {{ 'Disable' if u.active else 'Enable' }}
+            </button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

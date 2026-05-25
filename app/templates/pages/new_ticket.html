@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}New Ticket{% endblock %}
+{% block breadcrumb %}New Ticket{% endblock %}
+{% set active_page = 'new_ticket' %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-title">Submit New Ticket</div>
+    <div class="page-sub">Describe your issue. Our AI will auto-classify it for you.</div>
+  </div>
+  <a href="/tickets" class="btn btn-outline">← Back</a>
+</div>
+
+<div class="grid-2">
+  <form method="post" action="/tickets/new">
+    <div class="card">
+      <div class="form-group">
+        <label class="form-label">Issue Description *</label>
+        <textarea name="description" id="desc" class="form-control" rows="5"
+          placeholder="Describe your issue in detail..." required></textarea>
+        <button type="button" onclick="classifyDesc()" class="btn btn-dark btn-sm" style="margin-top:8px" id="classifyBtn">
+          ◆ AI Auto-Classify
+        </button>
+      </div>
+      <div id="aiResult" style="display:none;margin-bottom:16px"></div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Category *</label>
+          <select name="category_id" id="catSelect" class="form-control" required>
+            <option value="">Select category...</option>
+            {% for c in categories %}
+            <option value="{{ c.id }}">{{ c.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Priority *</label>
+          <select name="priority" id="priSelect" class="form-control" required>
+            <option value="">Select priority...</option>
+            {% for p in ['Low','Medium','High','Critical'] %}
+            <option value="{{ p }}">{{ p }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Contact Email</label>
+          <input name="contact_email" type="email" class="form-control" placeholder="Optional">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phone Number</label>
+          <input name="contact_phone" class="form-control" placeholder="Optional">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:12px;font-size:15px">
+        → Submit Ticket
+      </button>
+    </div>
+  </form>
+
+  <div>
+    <div class="card mb-16" id="aiPanel" style="display:none"></div>
+    <div class="card">
+      <div class="card-title">📋 SLA Commitments</div>
+      {% for p,t,c in [('Critical','4 hours','#9D174D'),('High','24 hours','#DC2626'),
+                       ('Medium','72 hours','#C2410C'),('Low','7 days','#15803D')] %}
+      <div class="flex justify-between align-center mb-8"
+        style="padding:7px 10px;border-radius:6px;background:var(--bg)">
+        <span style="font-size:13px;font-weight:700;color:{{ c }}">{{ p }}</span>
+        <span class="text-muted text-small">{{ t }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function classifyDesc(){
+  const desc = document.getElementById('desc').value.trim();
+  if(desc.length < 20){ alert('Please enter at least 20 characters.'); return; }
+  const btn = document.getElementById('classifyBtn');
+  btn.textContent='◆ Analyzing...'; btn.disabled=true;
+  try{
+    const r = await fetch('/api/ai/classify',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({description:desc})
+    });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.detail||'Failed');
+    if(d.category_id) document.getElementById('catSelect').value=d.category_id;
+    if(d.priority) document.getElementById('priSelect').value=d.priority;
+    document.getElementById('aiResult').innerHTML=
+      `<div class="alert alert-info">◆ AI Classified: <b>${d.category}</b> · Priority: <b>${d.priority}</b> · Sentiment: ${d.sentiment}</div>`;
+    document.getElementById('aiResult').style.display='block';
+    document.getElementById('aiPanel').innerHTML=
+      `<div class="ai-panel"><div class="ai-panel-title">◆ AI Analysis</div>
+        <div class="ai-muted" style="font-size:11px;text-transform:uppercase;font-weight:700;letter-spacing:.08em;margin-bottom:4px">Summary</div>
+        <div class="ai-text mb-16">${d.summary||''}</div>
+        <div class="ai-muted" style="font-size:11px;text-transform:uppercase;font-weight:700;letter-spacing:.08em;margin-bottom:4px">Sentiment</div>
+        <div class="ai-text">${d.sentiment}</div>
+      </div>`;
+    document.getElementById('aiPanel').style.display='block';
+  }catch(e){ alert('AI error: '+e.message); }
+  finally{ btn.textContent='◆ AI Auto-Classify'; btn.disabled=false; }
+}
+</script>
+{% endblock %}

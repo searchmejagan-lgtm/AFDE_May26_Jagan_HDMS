@@ -1,0 +1,8 @@
+{
+  "run_at": "2026-05-24T17:22:48.624962",
+  "raw_count": 265,
+  "cleaned_count": 250,
+  "duplicates_removed": 15,
+  "nulls_dropped": 0,
+  "status": "SUCCESS"
+}

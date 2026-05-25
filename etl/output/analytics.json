@@ -1,0 +1,336 @@
+{
+  "generated_at": "2026-05-24T17:22:48.619940",
+  "etl_summary": {
+    "raw_count": 265,
+    "cleaned_count": 250,
+    "duplicates_removed": 15,
+    "nulls_dropped": 0
+  },
+  "overview": {
+    "total_tickets": 250,
+    "open": 36,
+    "in_progress": 51,
+    "resolved": 104,
+    "closed": 24,
+    "escalated": 16
+  },
+  "status_distribution": [
+    {
+      "status": "Resolved",
+      "count": 104,
+      "percentage": 41.6
+    },
+    {
+      "status": "In Progress",
+      "count": 51,
+      "percentage": 20.4
+    },
+    {
+      "status": "Open",
+      "count": 36,
+      "percentage": 14.4
+    },
+    {
+      "status": "Closed",
+      "count": 24,
+      "percentage": 9.6
+    },
+    {
+      "status": "Assigned",
+      "count": 19,
+      "percentage": 7.6
+    },
+    {
+      "status": "Escalated",
+      "count": 16,
+      "percentage": 6.4
+    }
+  ],
+  "priority_distribution": [
+    {
+      "priority": "Medium",
+      "count": 100,
+      "percentage": 40.0
+    },
+    {
+      "priority": "High",
+      "count": 82,
+      "percentage": 32.8
+    },
+    {
+      "priority": "Critical",
+      "count": 47,
+      "percentage": 18.8
+    },
+    {
+      "priority": "Low",
+      "count": 21,
+      "percentage": 8.4
+    }
+  ],
+  "category_distribution": [
+    {
+      "category": "Product Defects",
+      "count": 44,
+      "percentage": 17.6
+    },
+    {
+      "category": "Account Issues",
+      "count": 41,
+      "percentage": 16.4
+    },
+    {
+      "category": "Billing Issues",
+      "count": 36,
+      "percentage": 14.4
+    },
+    {
+      "category": "Delivery Delays",
+      "count": 36,
+      "percentage": 14.4
+    },
+    {
+      "category": "Customer Service",
+      "count": 33,
+      "percentage": 13.2
+    },
+    {
+      "category": "Service Disruption",
+      "count": 30,
+      "percentage": 12.0
+    },
+    {
+      "category": "Technical Problems",
+      "count": 30,
+      "percentage": 12.0
+    }
+  ],
+  "department_distribution": [
+    {
+      "department": "FACILITIES",
+      "count": 38
+    },
+    {
+      "department": "LEGAL",
+      "count": 34
+    },
+    {
+      "department": "FINANCE",
+      "count": 32
+    },
+    {
+      "department": "HR",
+      "count": 31
+    },
+    {
+      "department": "IT",
+      "count": 30
+    },
+    {
+      "department": "MARKETING",
+      "count": 30
+    },
+    {
+      "department": "OPERATIONS",
+      "count": 28
+    },
+    {
+      "department": "SALES",
+      "count": 27
+    }
+  ],
+  "avg_resolution_by_category": [
+    {
+      "category": "Account Issues",
+      "avg_hours": 42.25,
+      "min_hours": 1.0,
+      "max_hours": 137.0,
+      "resolved_count": 16
+    },
+    {
+      "category": "Billing Issues",
+      "avg_hours": 61.09,
+      "min_hours": 2.0,
+      "max_hours": 297.0,
+      "resolved_count": 23
+    },
+    {
+      "category": "Customer Service",
+      "avg_hours": 51.36,
+      "min_hours": 4.0,
+      "max_hours": 255.0,
+      "resolved_count": 14
+    },
+    {
+      "category": "Delivery Delays",
+      "avg_hours": 57.68,
+      "min_hours": 4.0,
+      "max_hours": 159.0,
+      "resolved_count": 22
+    },
+    {
+      "category": "Product Defects",
+      "avg_hours": 47.05,
+      "min_hours": 2.0,
+      "max_hours": 219.0,
+      "resolved_count": 22
+    },
+    {
+      "category": "Service Disruption",
+      "avg_hours": 53.79,
+      "min_hours": 1.0,
+      "max_hours": 277.0,
+      "resolved_count": 14
+    },
+    {
+      "category": "Technical Problems",
+      "avg_hours": 88.24,
+      "min_hours": 2.0,
+      "max_hours": 300.0,
+      "resolved_count": 17
+    }
+  ],
+  "monthly_trend": [
+    {
+      "created_month": "2024-01",
+      "count": 18
+    },
+    {
+      "created_month": "2024-02",
+      "count": 32
+    },
+    {
+      "created_month": "2024-03",
+      "count": 22
+    },
+    {
+      "created_month": "2024-04",
+      "count": 8
+    },
+    {
+      "created_month": "2024-05",
+      "count": 24
+    },
+    {
+      "created_month": "2024-06",
+      "count": 19
+    },
+    {
+      "created_month": "2024-07",
+      "count": 22
+    },
+    {
+      "created_month": "2024-08",
+      "count": 25
+    },
+    {
+      "created_month": "2024-09",
+      "count": 12
+    },
+    {
+      "created_month": "2024-10",
+      "count": 22
+    },
+    {
+      "created_month": "2024-11",
+      "count": 25
+    },
+    {
+      "created_month": "2024-12",
+      "count": 21
+    }
+  ],
+  "sla_summary": {
+    "total": 250,
+    "breached": 188,
+    "compliant": 62,
+    "breach_rate_pct": 75.2
+  },
+  "sla_by_priority": [
+    {
+      "priority": "Critical",
+      "total": 47,
+      "breached": 36,
+      "breach_rate_pct": 76.6
+    },
+    {
+      "priority": "High",
+      "total": 82,
+      "breached": 58,
+      "breach_rate_pct": 70.7
+    },
+    {
+      "priority": "Low",
+      "total": 21,
+      "breached": 15,
+      "breach_rate_pct": 71.4
+    },
+    {
+      "priority": "Medium",
+      "total": 100,
+      "breached": 79,
+      "breach_rate_pct": 79.0
+    }
+  ],
+  "agent_performance": [
+    {
+      "assigned_agent": "Alex Agent",
+      "total_assigned": 21,
+      "resolved": 15,
+      "resolution_rate_pct": 71.4
+    },
+    {
+      "assigned_agent": "Carlos Mendez",
+      "total_assigned": 28,
+      "resolved": 13,
+      "resolution_rate_pct": 46.4
+    },
+    {
+      "assigned_agent": "David Kim",
+      "total_assigned": 21,
+      "resolved": 13,
+      "resolution_rate_pct": 61.9
+    },
+    {
+      "assigned_agent": "Emma Wilson",
+      "total_assigned": 26,
+      "resolved": 14,
+      "resolution_rate_pct": 53.8
+    },
+    {
+      "assigned_agent": "Maria Chen",
+      "total_assigned": 22,
+      "resolved": 15,
+      "resolution_rate_pct": 68.2
+    },
+    {
+      "assigned_agent": "Priya Nair",
+      "total_assigned": 32,
+      "resolved": 19,
+      "resolution_rate_pct": 59.4
+    },
+    {
+      "assigned_agent": "Raj Patel",
+      "total_assigned": 33,
+      "resolved": 19,
+      "resolution_rate_pct": 57.6
+    },
+    {
+      "assigned_agent": "Sarah Johnson",
+      "total_assigned": 31,
+      "resolved": 20,
+      "resolution_rate_pct": 64.5
+    }
+  ],
+  "csat_summary": {
+    "avg_score": 3.02,
+    "total_responses": 128,
+    "distribution": {
+      "1.0": 22,
+      "2.0": 29,
+      "3.0": 25,
+      "4.0": 28,
+      "5.0": 24
+    }
+  }
+}

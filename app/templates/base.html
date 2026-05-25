@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}Prodapt Helpdesk 3.0{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#0056D2;--primary-dark:#003FA3;--primary-light:#E8F0FE;
+  --accent:#FF6B35;--success:#1AAE6F;--warning:#F59E0B;
+  --danger:#EF4444;--escalated:#8B5CF6;
+  --bg:#F0F4F8;--surface:#FFFFFF;--surface2:#F8FAFC;
+  --border:#E2E8F0;--text:#0F172A;--text2:#475569;--text3:#94A3B8;
+  --sidebar:#0A1628;--radius:10px;
+  --shadow:0 1px 3px rgba(0,0,0,.08);
+  --shadow-md:0 4px 6px -1px rgba(0,0,0,.08);
+  --font:'DM Sans',sans-serif;--font-d:'Space Grotesk',sans-serif;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{text-decoration:none;color:inherit}
+button,input,select,textarea{font-family:var(--font)}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* Layout */
+.layout{display:flex;min-height:100vh}
+.sidebar{width:240px;background:var(--sidebar);display:flex;flex-direction:column;
+  position:fixed;top:0;bottom:0;left:0;z-index:100;overflow:hidden}
+.main{margin-left:240px;flex:1;display:flex;flex-direction:column;min-height:100vh}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);
+  height:56px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 24px;position:sticky;top:0;z-index:50}
+.content{flex:1;padding:24px}
+
+/* Sidebar */
+.sb-logo{padding:20px;border-bottom:1px solid rgba(255,255,255,.08);
+  display:flex;align-items:center;gap:10}
+.sb-logo-icon{width:34px;height:34px;border-radius:8px;
+  background:linear-gradient(135deg,#FF6B35,#0056D2);
+  display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.sb-logo-text{color:#fff;font-family:var(--font-d);font-weight:700;font-size:15px}
+.sb-logo-sub{color:rgba(255,255,255,.4);font-size:10px;letter-spacing:.1em}
+.sb-nav{flex:1;padding:12px 8px;overflow-y:auto}
+.sb-item{width:100%;display:flex;align-items:center;gap:10;padding:10px 12px;
+  border-radius:8px;border:none;background:transparent;color:rgba(255,255,255,.6);
+  font-size:14px;cursor:pointer;margin-bottom:2px;text-align:left;
+  border-left:3px solid transparent;transition:all .15s;text-decoration:none}
+.sb-item:hover{background:rgba(255,255,255,.06);color:rgba(255,255,255,.9)}
+.sb-item.active{background:rgba(255,255,255,.12);color:#fff;font-weight:600;
+  border-left-color:var(--accent)}
+.sb-item-icon{font-size:16px;width:20px;text-align:center;flex-shrink:0}
+.sb-badge{font-size:9px;font-weight:700;color:var(--accent);
+  background:rgba(255,107,53,.2);padding:2px 5px;border-radius:4px;margin-left:auto}
+.sb-user{padding:12px 16px;border-top:1px solid rgba(255,255,255,.08)}
+.sb-avatar{width:32px;height:32px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),var(--primary));
+  display:flex;align-items:center;justify-content:center;
+  color:#fff;font-size:13px;font-weight:700;flex-shrink:0}
+.sb-phase{padding:8px 16px}
+.sb-phase-tag{background:rgba(255,255,255,.05);border-radius:8px;padding:6px 10px;
+  font-size:10px;color:rgba(255,255,255,.3);text-align:center;font-weight:600;letter-spacing:.08em}
+
+/* Cards */
+.card{background:var(--surface);border-radius:12px;padding:20px;
+  box-shadow:var(--shadow);border:1px solid var(--border)}
+.card-title{font-size:14px;font-weight:700;margin-bottom:16px}
+
+/* Stats grid */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin-bottom:24px}
+.stat-card{background:var(--surface);border-radius:12px;padding:18px;
+  box-shadow:var(--shadow);border:1px solid var(--border);position:relative;overflow:hidden}
+.stat-icon{position:absolute;right:-8px;top:-8px;font-size:44px;opacity:.06}
+.stat-label{font-size:11px;color:var(--text2);font-weight:700;text-transform:uppercase;
+  letter-spacing:.06em;margin-bottom:8px}
+.stat-value{font-size:30px;font-weight:800;font-family:var(--font-d);line-height:1}
+.stat-sub{font-size:11px;color:var(--text3);margin-top:5px}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:8px;
+  border:none;font-size:14px;font-weight:600;cursor:pointer;transition:all .15s;text-decoration:none}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-dark)}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}
+.btn-outline:hover{background:var(--bg)}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-success{background:var(--success);color:#fff}
+.btn-sm{padding:5px 12px;font-size:12px}
+.btn-dark{background:#0A1628;color:#fff}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;
+  border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap}
+.badge-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.badge-open{background:#FEF3C7;color:#D97706}.badge-open .badge-dot{background:#F59E0B}
+.badge-assigned{background:#DBEAFE;color:#2563EB}.badge-assigned .badge-dot{background:#3B82F6}
+.badge-progress{background:#E0F2FE;color:#0284C7}.badge-progress .badge-dot{background:#0EA5E9}
+.badge-escalated{background:#F3E8FF;color:#7C3AED}.badge-escalated .badge-dot{background:#8B5CF6}
+.badge-resolved{background:#DCFCE7;color:#16A34A}.badge-resolved .badge-dot{background:#22C55E}
+.badge-closed{background:#F1F5F9;color:#64748B}.badge-closed .badge-dot{background:#94A3B8}
+.badge-pending{background:#FEF9C3;color:#CA8A04}.badge-pending .badge-dot{background:#EAB308}
+.pri-critical{background:#FDF2F8;color:#9D174D;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:600}
+.pri-high{background:#FEF2F2;color:#DC2626;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:600}
+.pri-medium{background:#FFF7ED;color:#C2410C;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:600}
+.pri-low{background:#F0FDF4;color:#15803D;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:600}
+
+/* Forms */
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--text)}
+.form-control{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--border);
+  font-size:14px;color:var(--text);outline:none;background:var(--surface);
+  transition:border .15s}
+.form-control:focus{border-color:var(--primary)}
+textarea.form-control{resize:vertical}
+
+/* Table */
+.table-wrap{background:var(--surface);border-radius:12px;box-shadow:var(--shadow);
+  border:1px solid var(--border);overflow:hidden}
+.table{width:100%;border-collapse:collapse;font-size:13px}
+.table th{padding:10px 14px;text-align:left;font-size:11px;font-weight:700;
+  color:var(--text3);text-transform:uppercase;letter-spacing:.05em;
+  background:var(--surface2);border-bottom:1px solid var(--border)}
+.table td{padding:11px 14px;border-bottom:1px solid var(--border)}
+.table tr:hover td{background:var(--primary-light)}
+.table tr:last-child td{border-bottom:none}
+
+/* Alerts */
+.alert{padding:12px 16px;border-radius:8px;font-size:13px;margin-bottom:16px}
+.alert-success{background:#F0FDF4;border:1px solid #BBF7D0;color:#15803D}
+.alert-error{background:#FEF2F2;border:1px solid #FECACA;color:#DC2626}
+.alert-info{background:var(--primary-light);border:1px solid #BFDBFE;color:var(--primary)}
+
+/* Bar chart */
+.hbar{margin-bottom:10px}
+.hbar-row{display:flex;justify-content:space-between;margin-bottom:4px}
+.hbar-label{font-size:13px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+.hbar-val{font-size:13px;font-weight:700}
+.hbar-track{height:7px;border-radius:4px;background:var(--bg);overflow:hidden}
+.hbar-fill{height:100%;border-radius:4px;transition:width .6s ease}
+
+/* AI panel */
+.ai-panel{background:linear-gradient(135deg,#0A1628,#0D2048);border-radius:12px;
+  padding:20px;border:1px solid rgba(255,255,255,.1)}
+.ai-panel-title{color:#fff;font-size:13px;font-weight:700;margin-bottom:12px}
+.ai-text{color:rgba(255,255,255,.75);font-size:13px;line-height:1.6}
+.ai-muted{color:rgba(255,255,255,.4);font-size:12px}
+
+/* Chat */
+.chat-box{height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px}
+.chat-msg{max-width:85%;padding:8px 12px;border-radius:10px;font-size:12px;line-height:1.4}
+.chat-user{align-self:flex-end;background:var(--primary);color:#fff}
+.chat-bot{align-self:flex-start;background:var(--bg);color:var(--text)}
+
+/* Page header */
+.page-header{display:flex;justify-content:space-between;align-items:flex-start;
+  margin-bottom:24px;flex-wrap:wrap;gap:12px}
+.page-title{font-size:22px;font-weight:800;font-family:var(--font-d);margin-bottom:4px}
+.page-sub{color:var(--text2);font-size:13px}
+
+/* Timeline */
+.timeline-item{display:flex;gap:14px;margin-bottom:16px}
+.timeline-dot{width:10px;height:10px;border-radius:50%;background:var(--primary);flex-shrink:0;margin-top:4px}
+.timeline-line{width:2px;background:var(--border);flex-shrink:0;margin:0 4px}
+
+/* Grid utils */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.span-2{grid-column:span 2}
+.flex{display:flex}.gap-8{gap:8px}.gap-12{gap:12px}.gap-16{gap:16px}
+.align-center{align-items:center}.justify-between{justify-content:space-between}
+.mt-16{margin-top:16px}.mb-16{margin-bottom:16px}.mb-24{margin-bottom:24px}
+.text-muted{color:var(--text2)}.text-small{font-size:12px}.fw-700{font-weight:700}
+.text-primary{color:var(--primary)}.text-danger{color:var(--danger)}
+.text-success{color:var(--success)}.text-center{text-align:center}
+
+/* Tabs */
+.tabs{display:flex;gap:2px;border-bottom:2px solid var(--border);
+  margin-bottom:20px;overflow-x:auto}
+.tab{padding:8px 16px;border:none;background:none;cursor:pointer;font-size:13px;
+  font-weight:500;color:var(--text2);border-bottom:2px solid transparent;
+  margin-bottom:-2px;white-space:nowrap;text-decoration:none}
+.tab.active,.tab:hover{color:var(--primary)}
+.tab.active{font-weight:700;border-bottom-color:var(--primary)}
+.tab-content{display:none}.tab-content.active{display:block}
+
+/* Responsive */
+@media(max-width:900px){
+  .sidebar{width:64px}.main{margin-left:64px}
+  .sb-logo-text,.sb-logo-sub,.sb-item span:not(.sb-item-icon),.sb-badge,
+  .sb-phase,.sb-user .fw-700,.sb-user .text-small{display:none}
+  .grid-2,.grid-3{grid-template-columns:1fr}.span-2{grid-column:span 1}
+}
+</style>
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+{% if user is defined and user %}
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sb-logo">
+      <div class="sb-logo-icon">🎯</div>
+      <div>
+        <div class="sb-logo-text">Prodapt</div>
+        <div class="sb-logo-sub">HELPDESK 3.0</div>
+      </div>
+    </div>
+    <nav class="sb-nav">
+      <a href="/dashboard" class="sb-item {% if active_page=='dashboard' %}active{% endif %}">
+        <span class="sb-item-icon">▦</span><span>Dashboard</span></a>
+
+      {% if user.role in ['admin','supervisor'] %}
+      <a href="/tickets" class="sb-item {% if active_page=='tickets' %}active{% endif %}">
+        <span class="sb-item-icon">◉</span><span>All Tickets</span></a>
+      {% elif user.role == 'agent' %}
+      <a href="/tickets" class="sb-item {% if active_page=='tickets' %}active{% endif %}">
+        <span class="sb-item-icon">◉</span><span>My Queue</span></a>
+      {% else %}
+      <a href="/tickets" class="sb-item {% if active_page=='tickets' %}active{% endif %}">
+        <span class="sb-item-icon">◉</span><span>My Tickets</span></a>
+      {% endif %}
+
+      {% if user.role == 'customer' %}
+      <a href="/tickets/new" class="sb-item {% if active_page=='new_ticket' %}active{% endif %}">
+        <span class="sb-item-icon">＋</span><span>New Ticket</span></a>
+      {% endif %}
+
+      {% if user.role == 'admin' %}
+      <a href="/users" class="sb-item {% if active_page=='users' %}active{% endif %}">
+        <span class="sb-item-icon">◎</span><span>Users</span></a>
+      {% endif %}
+
+      <a href="/etl" class="sb-item {% if active_page=='etl' %}active{% endif %}">
+        <span class="sb-item-icon">◈</span><span>ETL Analytics</span>
+        <span class="sb-badge">NEW</span></a>
+    </nav>
+    <div class="sb-phase"><div class="sb-phase-tag">PHASE 2 · ETL + OpenAI</div></div>
+    <div class="sb-user">
+      <div class="flex align-center gap-8 mb-16">
+        <div class="sb-avatar">{{ user.name[0].upper() }}</div>
+        <div>
+          <div class="fw-700" style="color:#fff;font-size:13px">{{ user.name }}</div>
+          <div class="text-small" style="color:var(--accent);text-transform:capitalize">{{ user.role }}</div>
+        </div>
+      </div>
+      <a href="/logout" class="btn btn-outline btn-sm" style="width:100%;justify-content:center;
+        background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1);color:rgba(255,255,255,.6)">
+        ⎋ Sign Out</a>
+    </div>
+  </aside>
+  <div class="main">
+    <div class="topbar">
+      <div class="flex align-center gap-8">
+        <span class="text-muted">Prodapt Helpdesk</span>
+        <span class="text-muted">/</span>
+        <span class="fw-700">{% block breadcrumb %}Home{% endblock %}</span>
+      </div>
+      <div class="flex align-center gap-12">
+        {% if user.role == 'customer' %}
+        <a href="/tickets/new" class="btn btn-primary btn-sm">+ New Ticket</a>
+        {% endif %}
+        <span class="text-muted"><b style="color:var(--text)">{{ user.name }}</b>
+          <span class="text-small" style="text-transform:capitalize"> · {{ user.role }}</span></span>
+      </div>
+    </div>
+    <div class="content">
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% else %}
+{% block auth_content %}{% endblock %}
+{% endif %}
+
+<script>
+function switchTab(tabId, groupId) {
+  document.querySelectorAll('[data-group="'+groupId+'"]').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('[data-tab-group="'+groupId+'"]').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-'+tabId).classList.add('active');
+  document.getElementById('content-'+tabId).classList.add('active');
+}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
